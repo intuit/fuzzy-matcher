@@ -35,21 +35,18 @@ public class ElementMatch {
         Set<Element> matchElements = tokenRepo.get(token);
         Element element = token.getElement();
 
-        // Token Match Found
-        if (matchElements != null) {
-            matchElements.forEach(matchElement -> {
-                int score = elementTokenScore.getOrDefault(matchElement, 0) + 1;
-                elementTokenScore.put(matchElement, score);
-                // Element Score above threshold
-                double elementScore = element.getScore(score, matchElement);
+        matchElements.forEach(matchElement -> {
+            int score = elementTokenScore.getOrDefault(matchElement, 0) + 1;
+            elementTokenScore.put(matchElement, score);
+            // Element Score above threshold
+            double elementScore = element.getScore(score, matchElement);
 
-                // Element match Found
-                if (elementScore > element.getThreshold()) {
-                    Match<Element> elementMatch = new Match<>(element, matchElement, elementScore);
-                    matchingElements.remove(elementMatch);
-                    matchingElements.add(elementMatch);
-                }
-            });
-        }
+            // Element match Found
+            if (elementScore > element.getThreshold()) {
+                Match<Element> elementMatch = new Match<>(element, matchElement, elementScore);
+                matchingElements.remove(elementMatch);
+                matchingElements.add(elementMatch);
+            }
+        });
     }
 }

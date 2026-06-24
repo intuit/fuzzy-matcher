@@ -83,10 +83,8 @@ public class Document implements Matchable {
     public long getChildCount(Matchable other) {
         if (other instanceof Document) {
             Document o = (Document) other;
-            List<ElementClassification> childrenType = this.getPreProcessedElement().stream()
-                    .map(Element::getElementClassification).collect(Collectors.toList());
-            List<ElementClassification> oChildrenType = o.getPreProcessedElement().stream()
-                    .map(Element::getElementClassification).collect(Collectors.toList());
+            List<ElementClassification> childrenType = this.getElementClassifications();
+            List<ElementClassification> oChildrenType = o.getElementClassifications();
             return CollectionUtils.union(childrenType, oChildrenType).size();
         }
         return 0;
@@ -97,13 +95,17 @@ public class Document implements Matchable {
     public long getUnmatchedChildCount(Matchable other) {
         if (other instanceof Document) {
             Document o = (Document) other;
-            List<ElementClassification> childrenType = this.getPreProcessedElement().stream()
-                    .map(Element::getElementClassification).collect(Collectors.toList());
-            List<ElementClassification> oChildrenType = o.getPreProcessedElement().stream()
-                    .map(Element::getElementClassification).collect(Collectors.toList());
+            List<ElementClassification> childrenType = this.getElementClassifications();
+            List<ElementClassification> oChildrenType = o.getElementClassifications();
             return CollectionUtils.disjunction(childrenType, oChildrenType).size();
         }
         return 0;
+    }
+
+    private List<ElementClassification> getElementClassifications() {
+        return this.getPreProcessedElement().stream()
+                .map(Element::getElementClassification)
+                .collect(Collectors.toList());
     }
 
     @Override

@@ -41,16 +41,7 @@ public class MatchService {
      * @return a map containing the grouping of each document and its corresponding matches
      */
     public Map<Document, List<Match<Document>>> applyMatch(List<Document> documents, List<Document> matchWith) {
-        DocumentMatch documentMatch = new DocumentMatch();
-        return documentMatch.matchDocuments(Stream.concat(
-                matchWith.stream().map(document -> {
-                    document.setSource(false);
-                    return document;
-                }),
-                documents.stream().map(document -> {
-                    document.setSource(true);
-                    return document;
-                })))
+        return matchSourceDocuments(documents, matchWith)
                 .collect(Collectors.groupingBy(Match::getData));
     }
 
@@ -63,7 +54,6 @@ public class MatchService {
      * @return a map containing the grouping of each document and its corresponding matches
      */
     public Map<Document, List<Match<Document>>> applyMatch(Document document, List<Document> matchWith) {
-        DocumentMatch documentMatch = new DocumentMatch();
         return applyMatch(Arrays.asList(document), matchWith);
     }
 
@@ -76,7 +66,6 @@ public class MatchService {
      * @return a map containing the grouping of each document id and its corresponding matches
      */
     public Map<String, List<Match<Document>>> applyMatchByDocId(Document document, List<Document> matchWith) {
-        DocumentMatch documentMatch = new DocumentMatch();
         return applyMatchByDocId(Arrays.asList(document), matchWith);
     }
 
@@ -102,16 +91,21 @@ public class MatchService {
      * @return a map containing the grouping of each document id and its corresponding matches
      */
     public Map<String, List<Match<Document>>> applyMatchByDocId(List<Document> documents, List<Document> matchWith) {
+        return matchSourceDocuments(documents, matchWith)
+                .collect(Collectors.groupingBy(match -> match.getData().getKey()));
+    }
+
+    private Stream<Match<Document>> matchSourceDocuments(List<Document> documents, List<Document> matchWith) {
         DocumentMatch documentMatch = new DocumentMatch();
         return documentMatch.matchDocuments(Stream.concat(
                 matchWith.stream().map(document -> {
                     document.setSource(false);
                     return document;
-                }), documents.stream().map(document -> {
+                }),
+                documents.stream().map(document -> {
                     document.setSource(true);
                     return document;
-                })))
-                .collect(Collectors.groupingBy(match -> match.getData().getKey()));
+                })));
     }
 
     /**

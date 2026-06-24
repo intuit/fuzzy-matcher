@@ -15,60 +15,34 @@ import static com.intuit.fuzzymatcher.function.TokenizerFunction.*;
  * The functions, can be overridden from Element class using the appropriate setters at the time of creation.
  */
 public enum ElementType {
-    NAME,
-    TEXT,
-    ADDRESS,
-    EMAIL,
-    PHONE,
-    NUMBER,
-    DATE,
-    AGE;
+    NAME(namePreprocessing(), wordSoundexEncodeTokenizer(), EQUALITY),
+    TEXT(removeSpecialChars(), wordTokenizer(), EQUALITY),
+    ADDRESS(addressPreprocessing(), wordSoundexEncodeTokenizer(), EQUALITY),
+    EMAIL(removeDomain(), triGramTokenizer(), EQUALITY),
+    PHONE(usPhoneNormalization(), decaGramTokenizer(), EQUALITY),
+    NUMBER(numberPreprocessing(), valueTokenizer(), NEAREST_NEIGHBORS),
+    DATE(none(), valueTokenizer(), NEAREST_NEIGHBORS),
+    AGE(numberPreprocessing(), valueTokenizer(), NEAREST_NEIGHBORS);
+
+    private final Function preProcessFunction;
+    private final Function tokenizerFunction;
+    private final MatchType matchType;
+
+    ElementType(Function preProcessFunction, Function tokenizerFunction, MatchType matchType) {
+        this.preProcessFunction = preProcessFunction;
+        this.tokenizerFunction = tokenizerFunction;
+        this.matchType = matchType;
+    }
 
     protected Function getPreProcessFunction() {
-        switch (this) {
-            case NAME:
-                return namePreprocessing();
-            case TEXT:
-                return removeSpecialChars();
-            case ADDRESS:
-                return addressPreprocessing();
-            case EMAIL:
-                return removeDomain();
-            case PHONE:
-                return usPhoneNormalization();
-            case NUMBER:
-            case AGE:
-                return numberPreprocessing();
-            default:
-                return none();
-        }
+        return preProcessFunction;
     }
 
     protected Function getTokenizerFunction() {
-        switch (this) {
-            case NAME:
-                return wordSoundexEncodeTokenizer();
-            case TEXT:
-                return wordTokenizer();
-            case ADDRESS:
-                return wordSoundexEncodeTokenizer();
-            case EMAIL:
-                return triGramTokenizer();
-            case PHONE:
-                return decaGramTokenizer();
-            default:
-                return valueTokenizer();
-        }
+        return tokenizerFunction;
     }
 
     protected MatchType getMatchType() {
-        switch (this) {
-            case NUMBER:
-            case DATE:
-            case AGE:
-                return NEAREST_NEIGHBORS;
-            default:
-                return EQUALITY;
-        }
+        return matchType;
     }
 }

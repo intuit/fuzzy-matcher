@@ -13,10 +13,21 @@ import java.util.stream.Collectors;
 
 public class TokenRepo {
 
+    private static final double AGE_RANGE_BASE = 10D;
+    private static final double FIVE_YEARS_IN_MILLIS = 15777e7D;
+    private static final Map<ElementType, Double> RANGE_BASE_OVERRIDES = createRangeBaseOverrides();
+
     private Map<ElementClassification, Repo> repoMap;
 
     public TokenRepo() {
         this.repoMap = new ConcurrentHashMap<>();
+    }
+
+    private static Map<ElementType, Double> createRangeBaseOverrides() {
+        Map<ElementType, Double> rangeBaseOverrides = new EnumMap<>(ElementType.class);
+        rangeBaseOverrides.put(ElementType.AGE, AGE_RANGE_BASE);
+        rangeBaseOverrides.put(ElementType.DATE, FIVE_YEARS_IN_MILLIS);
+        return rangeBaseOverrides;
     }
 
     public void put(Token token) {
@@ -36,7 +47,7 @@ public class TokenRepo {
         if (repo != null) {
             return repo.get(token);
         }
-        return null;
+        return Collections.emptySet();
     }
 
     private class Repo {
@@ -47,53 +58,46 @@ public class TokenRepo {
 
         TreeSet<Object> tokenBinaryTree;
 
-        private final Double AGE_PCT_OF = 10D;
-        private final Double DATE_PCT_OF = 15777e7D; // 5 years of range
-
-
         Repo(MatchType matchType) {
             this.matchType = matchType;
-            switch (matchType) {
-                case NEAREST_NEIGHBORS:
-                    tokenBinaryTree = new TreeSet<>();
-                case EQUALITY:
-                    tokenElementSet = new ConcurrentHashMap<>();
+            tokenElementSet = new ConcurrentHashMap<>();
+            if (matchType == MatchType.NEAREST_NEIGHBORS) {
+                tokenBinaryTree = new TreeSet<>();
             }
         }
 
         void put(Token token, Element element) {
-            switch (matchType) {
-                case NEAREST_NEIGHBORS:
-                    tokenBinaryTree.add(token.getValue());
-                case EQUALITY:
-                    Set<Element> elements = tokenElementSet.getOrDefault(token.getValue(), new HashSet<>());
-                    elements.add(element);
-                    tokenElementSet.put(token.getValue(), elements);
+            if (matchType == MatchType.NEAREST_NEIGHBORS) {
+                tokenBinaryTree.add(token.getValue());
             }
+            tokenElementSet.computeIfAbsent(token.getValue(), key -> new HashSet<>())
+                    .add(element);
         }
 
         Set<Element> get(Token token) {
-            switch (matchType) {
-                case EQUALITY:
-                    return tokenElementSet.get(token.getValue());
-                case NEAREST_NEIGHBORS:
-                    TokenRange tokenRange;
-                    switch (token.getElement().getElementClassification().getElementType()){
-                        case AGE:
-                            tokenRange = new TokenRange(token, token.getElement().getNeighborhoodRange(), AGE_PCT_OF);
-                            break;
-                        case DATE:
-                            tokenRange = new TokenRange(token, token.getElement().getNeighborhoodRange(), DATE_PCT_OF);
-                            break;
-                        default:
-                            tokenRange = new TokenRange(token, token.getElement().getNeighborhoodRange());
-                    }
-                    return tokenBinaryTree.subSet(tokenRange.lower, true, tokenRange.higher, true)
-                            .stream()
-                            .flatMap(val -> tokenElementSet.get(val).stream()).collect(Collectors.toSet());
-
+            if (matchType == MatchType.EQUALITY) {
+                return getEqualityMatches(token);
             }
-            return null;
+            if (matchType == MatchType.NEAREST_NEIGHBORS) {
+                return getNearestNeighborMatches(token);
+            }
+            return Collections.emptySet();
+        }
+
+        private Set<Element> getEqualityMatches(Token token) {
+            return tokenElementSet.getOrDefault(token.getValue(), Collections.emptySet());
+        }
+
+        private Set<Element> getNearestNeighborMatches(Token token) {
+            TokenRange tokenRange = createTokenRange(token);
+            return tokenBinaryTree.subSet(tokenRange.lower, true, tokenRange.higher, true)
+                    .stream()
+                    .flatMap(val -> tokenElementSet.get(val).stream()).collect(Collectors.toSet());
+        }
+
+        private TokenRange createTokenRange(Token token) {
+            ElementType elementType = token.getElement().getElementClassification().getElementType();
+            return new TokenRange(token, token.getElement().getNeighborhoodRange(), RANGE_BASE_OVERRIDES.get(elementType));
         }
     }
 
@@ -102,44 +106,65 @@ public class TokenRepo {
         private final Object lower;
         private final Object higher;
 
-        TokenRange(Token token, double pct, Double pctOf) {
+        TokenRange(Token token, double neighborhoodRange, Double rangeBaseOverride) {
             Object value = token.getValue();
-            if (value instanceof Double) {
-                this.lower = getLower((Double) value, pct, pctOf).doubleValue();
-                this.higher = getHigher((Double) value, pct, pctOf).doubleValue();
-            } else if (value instanceof Integer) {
-                this.lower = getLower((Integer) value, pct, pctOf).intValue();
-                this.higher = getHigher((Integer) value, pct, pctOf).intValue();
-            } else if (value instanceof Long) {
-                this.lower = getLower((Long) value, pct, pctOf).longValue();
-                this.higher = getHigher((Long) value, pct, pctOf).longValue();
-            } else if (value instanceof Float) {
-                this.lower = getLower((Float) value, pct, pctOf).floatValue();
-                this.higher = getHigher((Float) value, pct, pctOf).floatValue();
+            if (value instanceof Number) {
+                this.lower = getTypedLowerBound((Number) value, neighborhoodRange, rangeBaseOverride);
+                this.higher = getTypedHigherBound((Number) value, neighborhoodRange, rangeBaseOverride);
             } else if (value instanceof Date) {
-                this.lower = new Date(getLower(((Date) value).getTime(), pct, pctOf).longValue());
-                this.higher = new Date(getHigher(((Date) value).getTime(), pct, pctOf).longValue());
+                this.lower = getDateLowerBound((Date) value, neighborhoodRange, rangeBaseOverride);
+                this.higher = getDateHigherBound((Date) value, neighborhoodRange, rangeBaseOverride);
             } else {
                 throw new MatchException("Data Type not supported");
             }
         }
 
-        TokenRange(Token token, double pct) {
-            this(token, pct, null);
+        TokenRange(Token token, double neighborhoodRange) {
+            this(token, neighborhoodRange, null);
         }
 
-        private Number getLower(Number number, double pct, Double pctOf) {
-            Double dnum = number.doubleValue();
-            Double dPctOf = pctOf != null ? pctOf : dnum;
-            Double pctVal = Math.abs(dPctOf * (1.0 - pct));
-            return dnum - pctVal;
+        private Object getTypedLowerBound(Number number, double neighborhoodRange, Double rangeBaseOverride) {
+            return toOriginalNumberType(number, getLower(number, neighborhoodRange, rangeBaseOverride));
         }
 
-        private Number getHigher(Number number, double pct, Double pctOf) {
-            Double dnum = number.doubleValue();
-            Double dPctOf = pctOf != null ? pctOf : dnum;
-            Double pctVal = Math.abs(dPctOf * (1.0 - pct));
-            return dnum + pctVal;
+        private Object getTypedHigherBound(Number number, double neighborhoodRange, Double rangeBaseOverride) {
+            return toOriginalNumberType(number, getHigher(number, neighborhoodRange, rangeBaseOverride));
+        }
+
+        private Object toOriginalNumberType(Number originalNumber, Number rangeBound) {
+            if (originalNumber instanceof Double) {
+                return rangeBound.doubleValue();
+            } else if (originalNumber instanceof Integer) {
+                return rangeBound.intValue();
+            } else if (originalNumber instanceof Long) {
+                return rangeBound.longValue();
+            } else if (originalNumber instanceof Float) {
+                return rangeBound.floatValue();
+            }
+            throw new MatchException("Data Type not supported");
+        }
+
+        private Date getDateLowerBound(Date date, double neighborhoodRange, Double rangeBaseOverride) {
+            return new Date(getLower(date.getTime(), neighborhoodRange, rangeBaseOverride).longValue());
+        }
+
+        private Date getDateHigherBound(Date date, double neighborhoodRange, Double rangeBaseOverride) {
+            return new Date(getHigher(date.getTime(), neighborhoodRange, rangeBaseOverride).longValue());
+        }
+
+        private Number getLower(Number number, double neighborhoodRange, Double rangeBaseOverride) {
+            double numericValue = number.doubleValue();
+            return numericValue - getRangeOffset(numericValue, neighborhoodRange, rangeBaseOverride);
+        }
+
+        private Number getHigher(Number number, double neighborhoodRange, Double rangeBaseOverride) {
+            double numericValue = number.doubleValue();
+            return numericValue + getRangeOffset(numericValue, neighborhoodRange, rangeBaseOverride);
+        }
+
+        private double getRangeOffset(double numericValue, double neighborhoodRange, Double rangeBaseOverride) {
+            double rangeBase = rangeBaseOverride != null ? rangeBaseOverride : numericValue;
+            return Math.abs(rangeBase * (1.0 - neighborhoodRange));
         }
 
     }

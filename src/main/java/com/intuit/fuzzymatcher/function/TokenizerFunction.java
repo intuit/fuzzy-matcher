@@ -28,18 +28,17 @@ public class TokenizerFunction {
 
     public static Function<Element<String>, Stream<Token<String>>> wordSoundexEncodeTokenizer() {
         return (element) -> Arrays.stream(element.getPreProcessedValue().toString().split("\\s+"))
-                .map(val -> {
-                    String code = val;
-                    if (!Utils.isNumeric(val)) {
+                .map(TokenizerFunction::encodeSoundexToken)
+                .map(token -> new Token<String>(token, element));
+    }
 
-                        code = soundex.encode(val);
-                        if (code.equals("")) {
-                            code = val;
-                        }
-                    }
-                    // System.out.println(val +"->" + code);
-                    return code;
-                }).map(token -> new Token<String>(token, element));
+    private static String encodeSoundexToken(String value) {
+        if (Utils.isNumeric(value)) {
+            return value;
+        }
+
+        String code = soundex.encode(value);
+        return code.equals("") ? value : code;
     }
 
     public static Function<Element<String>, Stream<Token<String>>> triGramTokenizer() {
