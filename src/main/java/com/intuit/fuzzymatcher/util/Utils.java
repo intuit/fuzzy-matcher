@@ -38,8 +38,8 @@ public class Utils {
     /**
      * utility method to apply dictionary for normalizing strings
      *
-     * @param str A String of element value to be nomalized
-     * @param dict A dictonary map containing the mapping of string to normalize
+     * @param str A String of element value to be normalized
+     * @param dict A dictionary map containing the mapping of string to normalize
      * @return the normalized string
      */
     public static String getNormalizedString(String str, Map<String, String> dict) {
