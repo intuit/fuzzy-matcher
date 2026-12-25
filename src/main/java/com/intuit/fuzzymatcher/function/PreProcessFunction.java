@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A functional interface to pre-process the elements. These function are applied to element.value String's
+ * A functional interface to pre-process the elements. These functions are applied to element.value Strings
  */
 
 public class PreProcessFunction<T>{
@@ -85,7 +85,7 @@ public class PreProcessFunction<T>{
     }
 
     /**
-     * Uses "address-dictionary" to normalize commonly uses string in addresses
+     * Uses "address-dictionary" to normalize commonly used strings in addresses
      * eg. "st.", "street", "ave", "avenue"
      *
      * @return the function to perform addressNormalization

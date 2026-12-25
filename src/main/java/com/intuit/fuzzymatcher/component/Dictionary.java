@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 /**
  * Used for Pre-Processing, the Dictionary caches a pre-defined normalization and replacement for common characters
- * found in names and adresses.
+ * found in names and addresses.
  *
  */
 public class Dictionary {
@@ -29,8 +29,8 @@ public class Dictionary {
             BufferedReader br = new BufferedReader(new InputStreamReader(classLoader.getResourceAsStream("address-dictionary.txt")));
             return getDictionary(br);
         } catch (IOException e) {
-            LOGGER.error("could not load address dictonary", e);
-            throw new MatchException("could not load address dictonary", e);
+            LOGGER.error("could not load address dictionary", e);
+            throw new MatchException("could not load address dictionary", e);
         }
     }
 
@@ -40,8 +40,8 @@ public class Dictionary {
             BufferedReader br = new BufferedReader(new InputStreamReader(classLoader.getResourceAsStream("name-dictionary.txt")));
             return getDictionary(br);
         } catch (IOException e) {
-            LOGGER.error("could not load name dictonary", e);
-            throw new MatchException("could not load name dictonary", e);
+            LOGGER.error("could not load name dictionary", e);
+            throw new MatchException("could not load name dictionary", e);
         }
     }
 

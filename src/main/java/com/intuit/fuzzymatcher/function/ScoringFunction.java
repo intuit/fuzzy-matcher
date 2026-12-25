@@ -18,7 +18,7 @@ public interface ScoringFunction extends BiFunction<Match, List<Score>, Score> {
 
     /**
      * For all the childScores in a Match object it calculates the average.
-     * To get a balanced average for 2 Match object which do not have same number of childScores.
+     * To get a balanced average for 2 Match objects which do not have the same number of childScores.
      * It gives a score of 0.5 for missing children
      *
      * @return the scoring function for Average
@@ -63,7 +63,7 @@ public interface ScoringFunction extends BiFunction<Match, List<Score>, Score> {
     }
 
     /**
-     * Follows the same rules as "getAverageScore", and in addition if more than 1 children match above a score of 0.9,
+     * Follows the same rules as "getAverageScore", and in addition if more than 1 child matches above a score of 0.9,
      * it exponentially increases the overall score by using a 1.5 exponent
      *
      * @return the scoring function for ExponentialAverage

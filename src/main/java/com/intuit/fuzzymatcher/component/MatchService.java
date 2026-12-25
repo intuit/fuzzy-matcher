@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Entry Point for Fuzzy Matching. This class provides different ways to accept Documents for primarily 3 use case
+ * Entry Point for Fuzzy Matching. This class provides different ways to accept Documents for primarily 3 use cases
  * <p>
  * 1. De-duplication of data - Where for a given list of documents it finds duplicates
  * 2. Check duplicate for a new data - Where it checks for a new Document a duplicate is present in existing list
